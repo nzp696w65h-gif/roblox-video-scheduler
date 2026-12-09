@@ -3,7 +3,7 @@ name: Roblox Video Scheduler
 
 on:
   schedule:
-    - cron: "0 8,15 * * *"
+    - cron: "0 22 * * *"
   workflow_dispatch:
     inputs:
       publish:
@@ -27,7 +27,7 @@ jobs:
       - name: Get repository files
         uses: actions/checkout@v5
 
-      - name: Select video and post to Buffer
+      - name: Select video and schedule posts
         env:
           BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
           PUBLISH: ${{ github.event_name == 'schedule' || inputs.publish == true }}
@@ -36,8 +36,81 @@ jobs:
           import json
           import os
           import random
+          import math
+          from datetime import datetime, timedelta, time, timezone
+          from zoneinfo import ZoneInfo
           from pathlib import Path
           from urllib.request import Request, urlopen
+
+          # -----------------------------------
+          # 1. Generate a random New York time
+          # -----------------------------------
+
+          NY = ZoneInfo("America/New_York")
+
+          def generate_posting_time():
+              now_utc = datetime.now(timezone.utc)
+              now_ny = now_utc.astimezone(NY)
+
+              for offset in range(3):
+                  target_date = now_ny.date() + timedelta(days=offset)
+
+                  midnight = datetime.combine(
+                      target_date,
+                      time.min,
+                      tzinfo=NY
+                  )
+
+                  window_end = midnight + timedelta(hours=2)
+
+                  if window_end <= now_ny:
+                      continue
+
+                  earliest_minute = 0
+
+                  if target_date == now_ny.date():
+                      elapsed = (now_ny - midnight).total_seconds()
+                      earliest_minute = max(
+                          0,
+                          math.ceil(elapsed / 60)
+                      )
+
+                  if earliest_minute > 119:
+                      continue
+
+                  random_minute = random.randint(
+                      earliest_minute,
+                      119
+                  )
+
+                  posting_time = midnight + timedelta(
+                      minutes=random_minute
+                  )
+
+                  posting_utc = posting_time.astimezone(
+                      timezone.utc
+                  )
+
+                  if posting_utc <= now_utc:
+                      continue
+
+                  return posting_time, posting_utc
+
+              raise RuntimeError("Could not generate posting time.")
+
+          posting_ny, posting_utc = generate_posting_time()
+
+          due_at = posting_utc.isoformat(
+              timespec="seconds"
+          ).replace("+00:00", "Z")
+
+          print("Timezone: America/New_York")
+          print("Random posting time:", posting_ny.isoformat())
+          print("Buffer UTC timestamp:", due_at)
+
+          # -----------------------------------
+          # 2. Select next video
+          # -----------------------------------
 
           videos = json.loads(Path("videos.json").read_text())
 
@@ -53,6 +126,7 @@ jobs:
           state = json.loads(state_path.read_text())
 
           last_video = state.get("last_video")
+
           candidates = [
               video for video in enabled
               if video["video"] != last_video
@@ -64,8 +138,11 @@ jobs:
           video = random.choice(candidates)
 
           video_path = Path(video["video"])
+
           if not video_path.is_file():
-              raise SystemExit(f"Video file not found: {video_path}")
+              raise SystemExit(
+                  f"Video file not found: {video_path}"
+              )
 
           video_url = (
               "https://raw.githubusercontent.com/"
@@ -79,6 +156,10 @@ jobs:
               + video["hashtags"]
           )
 
+          # -----------------------------------
+          # 3. Buffer channels
+          # -----------------------------------
+
           channels = {
               "CondosPublic": "6ad0e090778b240e2f1948ac",
               "Roblox4Adults": "6ad0df6a778b240e2f193961",
@@ -88,23 +169,38 @@ jobs:
           print("Selected video:", video["video"])
           print("Enabled videos:", len(enabled))
           print("Caption:\n" + caption)
+          print("Number of accounts:", len(channels))
+
+          # -----------------------------------
+          # 4. Preview or publish
+          # -----------------------------------
 
           if os.environ.get("PUBLISH", "").lower() != "true":
-              print("PREVIEW ONLY - no posts created; rotation unchanged.")
+              print("PREVIEW ONLY - no posts created.")
+              print("Rotation unchanged.")
               raise SystemExit(0)
 
           token = os.environ.get("BUFFER_API_KEY")
+
           if not token:
-              raise SystemExit("BUFFER_API_KEY secret is missing.")
+              raise SystemExit(
+                  "BUFFER_API_KEY secret is missing."
+              )
+
+          # -----------------------------------
+          # 5. Create custom scheduled posts
+          # -----------------------------------
 
           def create_post(channel_name, channel_id):
+
               query = f"""
               mutation CreateRobloxVideoPost {{
                 createPost(input: {{
                   text: {json.dumps(caption, ensure_ascii=False)}
                   channelId: "{channel_id}"
                   schedulingType: automatic
-                  mode: addToQueue
+                  mode: customScheduled
+                  dueAt: {json.dumps(due_at)}
                   assets: [
                     {{ video: {{ url: {json.dumps(video_url)} }} }}
                   ]
@@ -123,7 +219,9 @@ jobs:
               }}
               """
 
-              payload = json.dumps({"query": query}).encode("utf-8")
+              payload = json.dumps({
+                  "query": query
+              }).encode("utf-8")
 
               request = Request(
                   "https://api.buffer.com",
@@ -136,14 +234,19 @@ jobs:
               )
 
               with urlopen(request, timeout=60) as response:
-                  result = json.loads(response.read().decode("utf-8"))
+                  result = json.loads(
+                      response.read().decode("utf-8")
+                  )
 
               if result.get("errors"):
                   raise RuntimeError(
-                      f"{channel_name}: {json.dumps(result['errors'])}"
+                      f"{channel_name}: "
+                      f"{json.dumps(result['errors'])}"
                   )
 
-              action = result.get("data", {}).get("createPost", {})
+              action = result.get("data", {}).get(
+                  "createPost", {}
+              )
 
               if action.get("message"):
                   raise RuntimeError(
@@ -151,25 +254,33 @@ jobs:
                   )
 
               post = action.get("post")
+
               if not post:
                   raise RuntimeError(
                       f"{channel_name}: Buffer returned no post."
                   )
 
               print(
-                  f"Created post for {channel_name}: "
-                  f"{post.get('id')} | due: {post.get('dueAt')}"
+                  f"Scheduled {channel_name}: "
+                  f"{post.get('id')} | "
+                  f"due: {post.get('dueAt')}"
               )
 
           for name, channel_id in channels.items():
               create_post(name, channel_id)
 
+          # -----------------------------------
+          # 6. Update video rotation
+          # -----------------------------------
+
           state["last_video"] = video["video"]
+
           state_path.write_text(
               json.dumps(state, indent=2) + "\n"
           )
 
-          print("All 3 posts created. Rotation state updated.")
+          print("All 3 posts scheduled successfully.")
+          print("Video rotation state updated.")
 
       - name: Save rotation progress
         if: ${{ success() }}
