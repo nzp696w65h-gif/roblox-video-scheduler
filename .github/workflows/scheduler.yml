@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       publish:
-        description: "Actually create posts in Buffer"
+        description: "Actually schedule posts in Buffer (otherwise preview only)"
         required: true
         type: boolean
         default: false
@@ -15,285 +15,495 @@ on:
 permissions:
   contents: write
 
-concurrency:
-  group: roblox-video-scheduler
-  cancel-in-progress: false
-
 jobs:
-  select-and-post:
+  schedule-post:
     runs-on: ubuntu-latest
 
+    env:
+      BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
+      PUBLISH: ${{ github.event_name == 'schedule' || inputs.publish }}
+
     steps:
-      - name: Get repository files
+      - name: Check out repository
         uses: actions/checkout@v5
 
-      - name: Select video and schedule posts
-        env:
-          BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
-          PUBLISH: ${{ github.event_name == 'schedule' || inputs.publish == true }}
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Create and schedule post
         run: |
-          python3 - <<'PY'
-          import json
+          python - <<'PY'
           import os
+          import json
           import random
-          import math
-          from datetime import datetime, timedelta, time, timezone
-          from zoneinfo import ZoneInfo
+          import urllib.request
+          import urllib.error
           from pathlib import Path
-          from urllib.request import Request, urlopen
+          from datetime import datetime, timedelta
+          from zoneinfo import ZoneInfo
 
-          # -----------------------------------
-          # 1. Generate a random New York time
-          # -----------------------------------
+          # --------------------------------------------------
+          # CONFIGURATION
+          # --------------------------------------------------
 
-          NY = ZoneInfo("America/New_York")
-
-          def generate_posting_time():
-              now_utc = datetime.now(timezone.utc)
-              now_ny = now_utc.astimezone(NY)
-
-              for offset in range(3):
-                  target_date = now_ny.date() + timedelta(days=offset)
-
-                  midnight = datetime.combine(
-                      target_date,
-                      time.min,
-                      tzinfo=NY
-                  )
-
-                  window_end = midnight + timedelta(hours=2)
-
-                  if window_end <= now_ny:
-                      continue
-
-                  earliest_minute = 0
-
-                  if target_date == now_ny.date():
-                      elapsed = (now_ny - midnight).total_seconds()
-                      earliest_minute = max(
-                          0,
-                          math.ceil(elapsed / 60)
-                      )
-
-                  if earliest_minute > 119:
-                      continue
-
-                  random_minute = random.randint(
-                      earliest_minute,
-                      119
-                  )
-
-                  posting_time = midnight + timedelta(
-                      minutes=random_minute
-                  )
-
-                  posting_utc = posting_time.astimezone(
-                      timezone.utc
-                  )
-
-                  if posting_utc <= now_utc:
-                      continue
-
-                  return posting_time, posting_utc
-
-              raise RuntimeError("Could not generate posting time.")
-
-          posting_ny, posting_utc = generate_posting_time()
-
-          due_at = posting_utc.isoformat(
-              timespec="seconds"
-          ).replace("+00:00", "Z")
-
-          print("Timezone: America/New_York")
-          print("Random posting time:", posting_ny.isoformat())
-          print("Buffer UTC timestamp:", due_at)
-
-          # -----------------------------------
-          # 2. Select next video
-          # -----------------------------------
-
-          videos = json.loads(Path("videos.json").read_text())
-
-          enabled = [
-              video for video in videos
-              if video.get("enabled", True)
+          VIDEOS = [
+              "videos/01.mp4",
+              "videos/02.mp4",
+              "videos/03.mp4",
+              "videos/04.mp4",
+              "videos/05.mp4",
           ]
 
-          if not enabled:
-              raise SystemExit("No enabled videos found.")
-
-          state_path = Path("state.json")
-          state = json.loads(state_path.read_text())
-
-          last_video = state.get("last_video")
-
-          candidates = [
-              video for video in enabled
-              if video["video"] != last_video
+          CHANNELS = [
+              ("CondosPublic", "6ad0e090778b240e2f1948ac"),
+              ("Roblox4Adults", "6ad0df6a778b240e2f193961"),
+              ("ALLROBLOXCONDOS", "6acc90a9778b240e2fe3ee2a"),
           ]
 
-          if not candidates:
-              candidates = enabled
+          REPOSITORY = "nzp696w65h-gif/roblox-video-scheduler"
+          BRANCH = "main"
 
-          video = random.choice(candidates)
+          STATE_FILE = Path("state.json")
 
-          video_path = Path(video["video"])
+          # --------------------------------------------------
+          # YOUR 10 HASHTAGS
+          # Replace each placeholder, keeping the # symbol.
+          # All 10 hashtags are included in every post.
+          # --------------------------------------------------
 
-          if not video_path.is_file():
-              raise SystemExit(
-                  f"Video file not found: {video_path}"
-              )
+          HASHTAGS = [
+              "#rr34",
+              "#rosex",
+              "#robloxcondos",
+              "#robloxcondo",
+              "#robloxsex",
+              "#cumbat",
+              "#criminality",
+              "#robloxnsfw",
+              "#robloxr34",
+              "#robloxporn",
+          ]
 
-          video_url = (
-              "https://raw.githubusercontent.com/"
-              "nzp696w65h-gif/roblox-video-scheduler/main/"
-              + video["video"]
-          )
+          MAIN_EMOJIS = ["😍", "💕", "🔥", "😘", "🥰", "✨", "💗", "🎮"]
 
-          caption = (
-              video["title"] + "\n\n"
-              + video["cta"] + "\n\n"
-              + video["hashtags"]
-          )
+          CTA_EMOJIS = ["😉", "❤️", "👀", "😌", "🤭", "🫣", "🤫", "✨"]
 
-          # -----------------------------------
-          # 3. Buffer channels
-          # -----------------------------------
+          # --------------------------------------------------
+          # MAIN PHRASES
+          # 12 phrases per video.
+          # Each video has its own phrase rotation.
+          # --------------------------------------------------
 
-          channels = {
-              "CondosPublic": "6ad0e090778b240e2f1948ac",
-              "Roblox4Adults": "6ad0df6a778b240e2f193961",
-              "ALLROBLOXCONDOS": "6acc90a9778b240e2fe3ee2a",
+          PHRASES = {
+              "videos/01.mp4": [
+                  "Late-night lobbies hit completely different on here.",
+                  "Came to see the hype, left creampied.",
+                  "The kind of server you join for five minutes and stay for hours.",
+                  "Good music, great people, and a whole lot of sex.",
+                  "Nobody wants to leave this lobby early.",
+                  "Find your new favorite people in one server.",
+                  "Come for the action, stay for the aftermath.",
+                  "There's always someone moaning loud af.",
+                  "One person can turn a erotic night around.",
+                  "A game that makes meeting new people feel effortless.",
+                  "You never know who you'll meet in the next server.",
+                  "Met a stranger here and now we fuck every night."
+              ],
+
+              "videos/02.mp4": [
+                  "The best moments happen when you turn your mic on.",
+                  "Every lobby has someone worth getting to know.",
+                  "You might just meet your new favorite sex partner here.",
+                  "POV: You joined a fucking server and found your new favourite game.",
+                  "Five minutes in and you already feel at home.",
+                  "Why does everyone in this game have such a realistic body?",
+                  "Joined solo, left with a whole group of friends *wink*.",
+                  "Tired of empty servers? Come meet some real people.",
+                  "A quick game can turn into an unforgettable night.",
+                  "The perfect place to relax and fuck new people.",
+                  "Some of the best e-sex experiences start with strangers.",
+                  "Your next favorite intimate memory could start here."
+              ],
+
+              "videos/03.mp4": [
+                  "There's always someone new to meet after midnight.",
+                  "Came for a quick game and stayed for the great company.",
+                  "Some people just make a server more fun.",
+                  "Good conversations and even better feelings.",
+                  "The atmosphere here makes every visit different.",
+                  "A welcoming lobby can make your whole evening.",
+                  "Every corner has something new to discover.",
+                  "Find a group that matches your energy.",
+                  "You never know who fucks the best in this game.",
+                  "The best sex nights are the ones you didn't plan.",
+                  "Relax, explore, and fuck your next gaming friends.",
+                  "Come see what's happening in the lobby tonight."
+              ],
+
+              "videos/04.mp4": [
+                  "Fluent in good conversations and late-night fucking.",
+                  "This lobby is full of great people and good vibes.",
+                  "Step inside if you're looking for a fun night.*wink*",
+                  "One conversation away from a new relationship.",
+                  "Late-night sex that make you forget the time.",
+                  "Came for a quick fuck, stayed for the whole thing.",
+                  "The kind of atmosphere that keeps you coming back.",
+                  "Low lights, good pussy, and an unforgettable server.",
+                  "One visit can turn into a nightly tradition.",
+                  "Some people make every server feel like home.",
+                  "Find your people and make the night count.",
+                  "When a porn server becomes your favorite place."
+              ],
+
+              "videos/05.mp4": [
+                  "Two strangers can become a great sex duo.",
+                  "The kind of late-night fucking you look forward to.",
+                  "Every server has someone who makes it memorable.",
+                  "Not here for boring lobbies, only good sex dolls.",
+                  "One friendly hello can start a great conversation.",
+                  "Step into the bed and meet the community.",
+                  "A new group of friends could be one server away.",
+                  "Joined for a few minutes, stayed for the whole night.",
+                  "A little mystery, a lot of sex, and no reason to log off.",
+                  "Come see who's hanging out in the lobby tonight.",
+                  "The kind of server that becomes part of your routine.",
+                  "Your next intimate memory might start with one click."
+              ]
           }
 
-          print("Selected video:", video["video"])
-          print("Enabled videos:", len(enabled))
-          print("Caption:\n" + caption)
-          print("Number of accounts:", len(channels))
+          # --------------------------------------------------
+          # ADVERTISING PHRASES
+          # Each video gets its own pair.
+          # --------------------------------------------------
 
-          # -----------------------------------
-          # 4. Preview or publish
-          # -----------------------------------
+          CTAS = {
+              "videos/01.mp4": [
+                  "Don't just watch from the sidelines—link's in my bio.",
+                  "You already know where to find it. Check my bio."
+              ],
 
-          if os.environ.get("PUBLISH", "").lower() != "true":
-              print("PREVIEW ONLY - no posts created.")
-              print("Rotation unchanged.")
+              "videos/02.mp4": [
+                  "Ready to join the lobby? The link is in my bio.",
+                  "Stop wondering what the game is called—check my bio."
+              ],
+
+              "videos/03.mp4": [
+                  "Your next favorite hangout is one tap away in my bio.",
+                  "Curious? Head to my bio and see for yourself."
+              ],
+
+              "videos/04.mp4": [
+                  "I'd tell you what happens next, or you could check my bio.",
+                  "Your invitation is waiting. Find the game in my bio."
+              ],
+
+              "videos/05.mp4": [
+                  "Consider this your official invite—the game is in my bio.",
+                  "Don't miss out. Go check the link in my bio."
+              ]
+          }
+
+          # --------------------------------------------------
+          # LOAD STATE
+          # --------------------------------------------------
+
+          if STATE_FILE.exists():
+              with STATE_FILE.open("r", encoding="utf-8") as f:
+                  state = json.load(f)
+          else:
+              state = {}
+
+          state.setdefault("next_video_index", 0)
+          state.setdefault("phrase_bags", {})
+          state.setdefault("last_phrases", {})
+          state.setdefault("last_cta_text", None)
+          state.setdefault("last_cta_emoji_pair", None)
+
+          # --------------------------------------------------
+          # SELECT NEXT VIDEO IN ORDER
+          # 01 -> 02 -> 03 -> 04 -> 05 -> repeat
+          # --------------------------------------------------
+
+          video_index = state["next_video_index"] % len(VIDEOS)
+          video = VIDEOS[video_index]
+
+          # --------------------------------------------------
+          # SELECT A PHRASE WITHOUT REPEATING
+          # --------------------------------------------------
+
+          phrase_bags = state["phrase_bags"]
+          bag = phrase_bags.get(video, [])
+
+          if not bag:
+              bag = list(range(len(PHRASES[video])))
+              random.shuffle(bag)
+
+              previous_phrase = state["last_phrases"].get(video)
+
+              if len(bag) > 1 and bag[-1] == previous_phrase:
+                  bag[0], bag[-1] = bag[-1], bag[0]
+
+          phrase_index = bag.pop()
+          phrase = PHRASES[video][phrase_index]
+
+          phrase_bags[video] = bag
+          state["last_phrases"][video] = phrase_index
+
+          # --------------------------------------------------
+          # RANDOMLY SELECT TWO MAIN EMOJIS
+          # Emojis are NOT tied to individual phrases.
+          # --------------------------------------------------
+
+          main_emoji_pair = random.sample(MAIN_EMOJIS, 2)
+          main_emoji_text = "".join(main_emoji_pair)
+
+          # --------------------------------------------------
+          # SELECT ONE CTA FROM THIS VIDEO'S PAIR
+          # Never use the same CTA twice consecutively.
+          # --------------------------------------------------
+
+          video_ctas = CTAS[video]
+          cta_options = [
+              cta for cta in video_ctas
+              if cta != state["last_cta_text"]
+          ]
+
+          if not cta_options:
+              cta_options = video_ctas.copy()
+
+          cta = random.choice(cta_options)
+
+          # --------------------------------------------------
+          # RANDOMLY SELECT TWO CTA EMOJIS
+          # Avoid repeating the previous exact pair.
+          # --------------------------------------------------
+
+          cta_emoji_pair = random.sample(CTA_EMOJIS, 2)
+
+          previous_pair = state["last_cta_emoji_pair"]
+
+          attempts = 0
+          while (
+              sorted(cta_emoji_pair) == sorted(previous_pair or [])
+              and attempts < 20
+          ):
+              cta_emoji_pair = random.sample(CTA_EMOJIS, 2)
+              attempts += 1
+
+          cta_emoji_text = "".join(cta_emoji_pair)
+
+          # --------------------------------------------------
+          # SHUFFLE ALL 10 HASHTAGS
+          # --------------------------------------------------
+
+          shuffled_hashtags = HASHTAGS.copy()
+          random.shuffle(shuffled_hashtags)
+          hashtag_text = " ".join(shuffled_hashtags)
+
+          # --------------------------------------------------
+          # BUILD CAPTION
+          # --------------------------------------------------
+
+          caption = (
+              f"{phrase} {main_emoji_text}\n\n"
+              f"{cta} {cta_emoji_text}\n\n"
+              f"{hashtag_text}"
+          )
+
+          # --------------------------------------------------
+          # RANDOM NEW YORK POSTING TIME
+          # Between midnight and 1:59 AM.
+          # --------------------------------------------------
+
+          ny_timezone = ZoneInfo("America/New_York")
+          now_ny = datetime.now(ny_timezone)
+
+          scheduled_time = None
+
+          for day_offset in range(0, 4):
+              target_date = now_ny.date() + timedelta(days=day_offset)
+
+              hour = random.randint(0, 1)
+              minute = random.randint(0, 59)
+
+              candidate = datetime(
+                  target_date.year,
+                  target_date.month,
+                  target_date.day,
+                  hour,
+                  minute,
+                  tzinfo=ny_timezone
+              )
+
+              if candidate > now_ny + timedelta(minutes=5):
+                  scheduled_time = candidate
+                  break
+
+          if scheduled_time is None:
+              raise RuntimeError("Could not find a future New York posting time.")
+
+          due_at = scheduled_time.astimezone(
+              ZoneInfo("UTC")
+          ).isoformat(timespec="milliseconds").replace("+00:00", "Z")
+
+          # --------------------------------------------------
+          # PREVIEW
+          # --------------------------------------------------
+
+          print("----------------------------------------")
+          print("ROBLOX VIDEO SCHEDULER")
+          print("----------------------------------------")
+          print(f"Video: {video}")
+          print(f"Phrase: {phrase}")
+          print(f"Main emojis: {main_emoji_text}")
+          print(f"CTA: {cta}")
+          print(f"CTA emojis: {cta_emoji_text}")
+          print(f"Hashtags: {hashtag_text}")
+          print(f"New York time: {scheduled_time.isoformat()}")
+          print(f"UTC time: {due_at}")
+          print("----------------------------------------")
+          print(caption)
+          print("----------------------------------------")
+
+          # --------------------------------------------------
+          # PREVIEW MODE
+          # --------------------------------------------------
+
+          publish = os.environ.get("PUBLISH", "false").lower() == "true"
+
+          if not publish:
+              print("PREVIEW ONLY - nothing will be posted.")
+              print("Run manually with publish=true to schedule posts.")
               raise SystemExit(0)
 
-          token = os.environ.get("BUFFER_API_KEY")
+          # --------------------------------------------------
+          # BUFFER API
+          # --------------------------------------------------
 
-          if not token:
-              raise SystemExit(
-                  "BUFFER_API_KEY secret is missing."
-              )
+          api_key = os.environ.get("BUFFER_API_KEY")
 
-          # -----------------------------------
-          # 5. Create custom scheduled posts
-          # -----------------------------------
+          if not api_key:
+              raise RuntimeError("BUFFER_API_KEY secret is missing.")
 
-          def create_post(channel_name, channel_id):
+          video_url = (
+              f"https://raw.githubusercontent.com/"
+              f"{REPOSITORY}/{BRANCH}/{video}"
+          )
 
-              query = f"""
-              mutation CreateRobloxVideoPost {{
-                createPost(input: {{
-                  text: {json.dumps(caption, ensure_ascii=False)}
-                  channelId: "{channel_id}"
-                  schedulingType: automatic
-                  mode: customScheduled
-                  dueAt: {json.dumps(due_at)}
-                  assets: [
-                    {{ video: {{ url: {json.dumps(video_url)} }} }}
-                  ]
-                }}) {{
-                  ... on PostActionSuccess {{
-                    post {{
-                      id
-                      text
-                      dueAt
-                    }}
-                  }}
-                  ... on MutationError {{
-                    message
-                  }}
-                }}
-              }}
-              """
+          mutation = """
+          mutation CreatePost($input: CreatePostInput!) {
+            createPost(input: $input) {
+              ... on PostActionSuccess {
+                post {
+                  id
+                  dueAt
+                }
+              }
+              ... on MutationError {
+                message
+              }
+            }
+          }
+          """
 
-              payload = json.dumps({
-                  "query": query
-              }).encode("utf-8")
+          def create_buffer_post(channel_name, channel_id):
+              payload = {
+                  "query": mutation,
+                  "variables": {
+                      "input": {
+                          "text": caption,
+                          "channelId": channel_id,
+                          "schedulingType": "automatic",
+                          "mode": "customScheduled",
+                          "dueAt": due_at,
+                          "assets": [
+                              {
+                                  "video": {
+                                      "url": video_url
+                                  }
+                              }
+                          ]
+                      }
+                  }
+              }
 
-              request = Request(
+              request = urllib.request.Request(
                   "https://api.buffer.com",
-                  data=payload,
+                  data=json.dumps(payload).encode("utf-8"),
                   headers={
-                      "Authorization": f"Bearer {token}",
                       "Content-Type": "application/json",
+                      "Authorization": f"Bearer {api_key}"
                   },
-                  method="POST",
+                  method="POST"
               )
 
-              with urlopen(request, timeout=60) as response:
-                  result = json.loads(
-                      response.read().decode("utf-8")
+              try:
+                  with urllib.request.urlopen(request, timeout=60) as response:
+                      result = json.loads(response.read().decode("utf-8"))
+              except urllib.error.HTTPError as error:
+                  body = error.read().decode("utf-8", errors="replace")
+                  raise RuntimeError(
+                      f"Buffer HTTP error for {channel_name}: {body}"
                   )
 
               if result.get("errors"):
                   raise RuntimeError(
-                      f"{channel_name}: "
-                      f"{json.dumps(result['errors'])}"
+                      f"Buffer API error for {channel_name}: "
+                      f"{result['errors']}"
                   )
 
-              action = result.get("data", {}).get(
-                  "createPost", {}
-              )
+              action = result.get("data", {}).get("createPost", {})
 
               if action.get("message"):
                   raise RuntimeError(
-                      f"{channel_name}: {action['message']}"
+                      f"Buffer rejected {channel_name}: {action['message']}"
                   )
 
               post = action.get("post")
 
               if not post:
                   raise RuntimeError(
-                      f"{channel_name}: Buffer returned no post."
+                      f"Buffer returned no post for {channel_name}: {result}"
                   )
 
               print(
-                  f"Scheduled {channel_name}: "
-                  f"{post.get('id')} | "
-                  f"due: {post.get('dueAt')}"
+                  f"SUCCESS: {channel_name} scheduled "
+                  f"(post ID: {post.get('id')})"
               )
 
-          for name, channel_id in channels.items():
-              create_post(name, channel_id)
+          # --------------------------------------------------
+          # POST TO ALL THREE CHANNELS
+          # --------------------------------------------------
 
-          # -----------------------------------
-          # 6. Update video rotation
-          # -----------------------------------
+          print("Scheduling posts in Buffer...")
 
-          state["last_video"] = video["video"]
+          for channel_name, channel_id in CHANNELS:
+              create_buffer_post(channel_name, channel_id)
 
-          state_path.write_text(
-              json.dumps(state, indent=2) + "\n"
-          )
+          # --------------------------------------------------
+          # SAVE STATE AFTER SUCCESS
+          # --------------------------------------------------
 
-          print("All 3 posts scheduled successfully.")
-          print("Video rotation state updated.")
+          state["next_video_index"] = (video_index + 1) % len(VIDEOS)
+          state["last_cta_text"] = cta
+          state["last_cta_emoji_pair"] = cta_emoji_pair
+          state["phrase_bags"] = phrase_bags
 
-      - name: Save rotation progress
-        if: ${{ success() }}
+          with STATE_FILE.open("w", encoding="utf-8") as f:
+              json.dump(state, f, indent=2, ensure_ascii=False)
+              f.write("\n")
+
+          print("All three Buffer posts succeeded.")
+          print("Rotation state updated.")
+          PY
+
+      - name: Commit updated rotation state
+        if: success() && env.PUBLISH == 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-
           git add state.json
-
-          if git diff --cached --quiet; then
-            echo "No state changes to save."
-            exit 0
-          fi
-
-          git commit -m "Update video rotation state"
+          git diff --cached --quiet || git commit -m "Update video and phrase rotation state"
           git push
