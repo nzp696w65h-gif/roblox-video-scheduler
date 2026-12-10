@@ -1,4 +1,28 @@
 {
   "next_index": 12,
-  "last_video": "videos/05.mp4"
+  "last_video": "videos/05.mp4",
+  "next_video_index": 1,
+  "phrase_bags": {
+    "videos/01.mp4": [
+      6,
+      10,
+      7,
+      9,
+      3,
+      1,
+      0,
+      11,
+      2,
+      4,
+      5
+    ]
+  },
+  "last_phrases": {
+    "videos/01.mp4": 8
+  },
+  "last_cta_text": "Don't just watch from the sidelines—link's in my bio.",
+  "last_cta_emoji_pair": [
+    "👀",
+    "🤫"
+  ]
 }
