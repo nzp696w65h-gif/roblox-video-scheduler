@@ -1,7 +1,7 @@
 {
   "next_index": 12,
   "last_video": "videos/05.mp4",
-  "next_video_index": 1,
+  "next_video_index": 2,
   "phrase_bags": {
     "videos/01.mp4": [
       6,
@@ -15,14 +15,28 @@
       2,
       4,
       5
+    ],
+    "videos/02.mp4": [
+      2,
+      8,
+      3,
+      9,
+      10,
+      0,
+      1,
+      6,
+      4,
+      7,
+      11
     ]
   },
   "last_phrases": {
-    "videos/01.mp4": 8
+    "videos/01.mp4": 8,
+    "videos/02.mp4": 5
   },
-  "last_cta_text": "Don't just watch from the sidelines—link's in my bio.",
+  "last_cta_text": "Stop wondering what the game is called—check my bio.",
   "last_cta_emoji_pair": [
-    "👀",
-    "🤫"
+    "🫣",
+    "❤️"
   ]
 }
