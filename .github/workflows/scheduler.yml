@@ -21,6 +21,7 @@ jobs:
 
     env:
       BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
+      BUFFER_API_KEY_2: ${{ secrets.BUFFER_API_KEY_2 }}
       PUBLISH: ${{ github.event_name == 'schedule' || inputs.publish }}
 
     steps:
@@ -54,155 +55,216 @@ jobs:
               "videos/03.mp4",
               "videos/04.mp4",
               "videos/05.mp4",
+              "videos/06.mp4",
+              "videos/07.mp4",
+              "videos/08.mp4",
+              "videos/09.mp4",
+              "videos/10.mp4",
           ]
 
+          # Each channel uses the API key for its own Buffer account.
           CHANNELS = [
-              ("CondosPublic", "6ad0e090778b240e2f1948ac"),
-              ("Roblox4Adults", "6ad0df6a778b240e2f193961"),
-              ("ALLROBLOXCONDOS", "6acc90a9778b240e2fe3ee2a"),
+              ("CondosPublic", "6ad0e090778b240e2f1948ac", "BUFFER_API_KEY"),
+              ("Roblox4Adults", "6ad0df6a778b240e2f193961", "BUFFER_API_KEY"),
+              ("ALLROBLOXCONDOS", "6acc90a9778b240e2fe3ee2a", "BUFFER_API_KEY"),
+
+              ("rblxhotvibes", "6b200fceb77058c040be1050", "BUFFER_API_KEY_2"),
+              ("CondoParadise", "6b200f2ab77058c040be09f8", "BUFFER_API_KEY_2"),
+              ("maturerblxgames", "6b200ecfb77058c040be0659", "BUFFER_API_KEY_2"),
           ]
 
           REPOSITORY = "nzp696w65h-gif/roblox-video-scheduler"
           BRANCH = "main"
+          GAME_URL = "https://www.roblox.com/games/126227233557193/Social-Hangout"
 
           STATE_FILE = Path("state.json")
+          PHRASE_VERSION = 1
 
           # --------------------------------------------------
-          # YOUR 10 HASHTAGS
-          # Replace each placeholder, keeping the # symbol.
-          # All 10 hashtags are included in every post.
+          # HASHTAGS
+          # All ten appear in every post, in a random order.
           # --------------------------------------------------
 
           HASHTAGS = [
-              "#rr34",
-              "#rosex",
-              "#robloxcondos",
-              "#robloxcondo",
-              "#robloxsex",
-              "#cumbat",
-              "#criminality",
-              "#robloxnsfw",
-              "#robloxr34",
-              "#robloxporn",
+              "#Roblox",
+              "#SocialHangout",
+              "#RobloxGaming",
+              "#RobloxCommunity",
+              "#Gaming",
+              "#OnlineFriends",
+              "#RobloxGame",
+              "#MeetNewPeople",
+              "#VirtualHangout",
+              "#PlayRoblox",
           ]
 
-          MAIN_EMOJIS = ["😍", "💕", "🔥", "😘", "🥰", "✨", "💗", "🎮"]
+          # --------------------------------------------------
+          # EMOJIS
+          # Main-title and CTA emojis are randomized separately.
+          # --------------------------------------------------
 
-          CTA_EMOJIS = ["😉", "❤️", "👀", "😌", "🤭", "🫣", "🤫", "✨"]
+          MAIN_EMOJIS = [
+              "😍", "💕", "🔥", "😘",
+              "🥰", "✨", "💗", "🎮"
+          ]
+
+          CTA_EMOJIS = [
+              "😉", "❤️", "👀", "😌",
+              "🤭", "🫣", "🤫", "✨"
+          ]
 
           # --------------------------------------------------
-          # MAIN PHRASES
-          # 12 phrases per video.
-          # Each video has its own phrase rotation.
+          # SIX TITLE PHRASES PER VIDEO
+          # Each video has its own independent phrase rotation.
           # --------------------------------------------------
 
           PHRASES = {
               "videos/01.mp4": [
-                  "late night lobbies hit completely different on here",
-                  "came to see the hype, left unable to walk",
-                  "the kind of server you join for five minutes and stay for hours",
-                  "good vibes great people and a whole lot of sex.",
-                  "nobody wants to leave this lobby early",
-                  "find your new favorite people in one server",
-                  "come for the fucking stay for the aftermath.",
-                  "there's always someone moaning loud af",
-                  "one guy can turn me into a whole different person",
-                  "a game that makes meeting new people feel effortless",
-                  "u never know who you'll meet in the next server",
-                  "met a guy here and now we fuck every night"
+                  "late night sex parties hit completely different on here",
+                  "came for the gameplay, stayed for the cumming",
+                  "the kind of server you join for five minutes and jerk off for hours",
+                  "just shut up and fill me up daddy~",
+                  "i want you to cum all over yourself daddy",
+                  "join this and play it with me pwease~~",
               ],
 
               "videos/02.mp4": [
-                  "the best moments happen when you turn your mic on",
-                  "every lobby has someone worth getting to know",
-                  "u might just meet your new favorite sex partner here",
-                  "pov: u joined a sex server and found your new favourite game",
-                  "5 minutes in and you already feel at home",
-                  "why does everyone in this game have such a realistic body?",
-                  "joined solo left with a whole group of friends *wink*",
-                  "tired of empty servers? come meet some real people",
-                  "who wanna fuck tonight",
-                  "perfect place to relax and fuck new people",
-                  "some of the best e-sex experiences start with strangers",
-                  "ur next favorite intimate memory could start here"
+                  "okay this is genuinely insane",
+                  "why are u jerking off to videos u can literally play this",
+                  "who want to be in my next video",
+                  "five seconds and u already came? prove u can do better",
+                  "stroke it as fast as u can for me daddyy",
+                  "u do not know what i would do to u if i was with u rn",
               ],
 
               "videos/03.mp4": [
-                  "guys u know i'm always down to fuck with otg",
-                  "i'm always on this game join rn",
-                  "tonight will be special boys hop on",
-                  "these games are something else believe me",
-                  "yesterday some dude filled me up i was screaming on the mic",
-                  "all boys and girls are welcoming in these servers",
-                  "i'm literally wet while watching this clip",
-                  "find someone that matches ur energy on here",
-                  "u never know who fucks the best in this game",
-                  "the BEST orgasms are on this game",
-                  "if u don't join im ripping ur dick off",
-                  "who wanna make me cum"
+                  "sometimes the random guys are the best part",
+                  "this is your sign to join a new lobby tonight",
+                  "one conversation can turn an ordinary night around",
+                  "shut up and fuck me",
+                  "you never know who you will fuck next",
+                  "a little fucking makes every session better",
               ],
 
               "videos/04.mp4": [
-                  "always down for late night fucking",
-                  "guys here make a girl like me feel at home",
-                  "step inside i know what ur looking for *wink*",
-                  "1 convo started this btw",
-                  "here's ur daily porn game better make use of it",
-                  "yeah this is my favorite game now",
+                  "the perfect place to fuck in after a long day",
+                  "step into a lobby and see where the night goes",
+                  "somehow one quick visit turns into hours",
+                  "this might become your new favorite hangout",
+                  "good music and even better company",
                   "do i even have to say anything",
-                  "i'm gonna make it so u can sync ur vibrator soon stay tuned",
-                  "i'm sorry i wasn't on yesterday but i will be on today",
-                  "i really wanna fuck sb hop on",
-                  "it's actually wild in here",
-                  "when a porn game is on a kids platform (why do i like it)"
               ],
 
               "videos/05.mp4": [
-                  "2 strangers can become a great sex duo",
-                  "the kind of late night esex you look forward to",
+                  "two strangers can become the best of buddies~~",
+                  "the kind of late night sex you look forward to",
                   "every server has someone who makes it memorable",
-                  "not here for boring lobbies only good sex",
-                  "1 friendly hello can start a great experience.",
-                  "which one of yall big guys will seduce me tonight?",
-                  "u can add me if u wanna fuck every night",
-                  "joined for a few minutes stayed for the whole night",
-                  "when i finger myself i don't ever wanna hop off",
-                  "come see me in the lobby tonight",
-                  "the kind of server that becomes part of my routine",
-                  "crazy how the best sex for nerdy girls like me is on roblox"
-              ]
+                  "one friendly hello can start a great experience",
+                  "which lobby are we meeting in tonight?",
+                  "come see what everyone is talking about",
+              ],
+
+              "videos/06.mp4": [
+                  "the lobby is always better when everyone joins in",
+                  "your next favorite gaming memory starts somewhere",
+                  "just one more conversation before logging off",
+                  "some servers really do have their own atmosphere",
+                  "the best nights are never planned",
+                  "come hang out and make some memories",
+              ],
+
+              "videos/07.mp4": [
+                  "looking for a place to fuck new people?",
+                  "im fingering myself rn i would fuck u so bad",
+                  "just slide it in daddy",
+                  "the conversations here never get old",
+                  "a whole new group of people is waiting",
+                  "your next favorite hangout could be right here",
+              ],
+
+              "videos/08.mp4": [
+                  "the kind of game you keep coming back to",
+                  "every night brings a different group of people",
+                  "sometimes you just need a chill place to hang out",
+                  "the random moments are what make this game",
+                  "who else is spending their evening here?",
+                  "come join the lobby and see for yourself",
+              ],
+
+              "videos/09.mp4": [
+                  "stop scrolling join the game and get ur dick wet",
+                  "just imagine me riding u rn",
+                  "i met a guy on this game i wanted to suck his cock irl lol",
+                  "this place has a way of keeping you online",
+                  "a little break from the usual games lol",
+                  "you never know what the next lobby will bring",
+              ],
+
+              "videos/10.mp4": [
+                  "if you like meeting new people, this is your place",
+                  "the perfect excuse to stay online a little longer",
+                  "new faces, new conversations, same good vibes",
+                  "some of the best memories start in random servers",
+                  "fuck me now",
+                  "your next social gaming session starts here",
+              ],
           }
 
           # --------------------------------------------------
-          # ADVERTISING PHRASES
-          # Each video gets its own pair.
+          # TWO CTAS PER VIDEO
+          # The scheduler only chooses from that video's pair.
           # --------------------------------------------------
 
           CTAS = {
               "videos/01.mp4": [
-                  "link in my bio boy don't make me upset",
-                  "i know u want it, go to my bio"
+                  "fuck me and my friends here",
+                  "press for love",
               ],
 
               "videos/02.mp4": [
-                  "press the link in my bio or you'll regret it",
-                  "no reason to not check it out (link in bio)"
+                  "no reason to not join",
+                  "im genuinely so wet",
               ],
 
               "videos/03.mp4": [
-                  "link in bio",
-                  "press link in bio to cum"
+                  "can sb buy me a dildo so i dont have to finger myself every night",
+                  "come in",
               ],
 
               "videos/04.mp4": [
-                  "i wanna see u so go to my bio",
-                  "i want U go to my bio"
+                  "take a break from the real world",
+                  "i know u want to fuck some catgirls u nerd~~",
               ],
 
               "videos/05.mp4": [
-                  "ur invited the ticket is in my bio",
-                  "stop acting like u dont want me go to my bio"
-              ]
+                  "i'm into nerds",
+                  "join me pwease",
+              ],
+
+              "videos/06.mp4": [
+                  "hop in daddy",
+                  "if u hop in we can play every night",
+              ],
+
+              "videos/07.mp4": [
+                  "i'm your fuckbuddy",
+                  "have sex with me",
+              ],
+
+              "videos/08.mp4": [
+                  "i know ur stroking it rn, let me do it for u",
+                  "i wanna fuck your dick OMGGG",
+              ],
+
+              "videos/09.mp4": [
+                  "i'm crying for that dick help a girl out",
+                  "im into everything ur into",
+              ],
+
+              "videos/10.mp4": [
+                  "guy got mad beacuse we fucked for 2 hours be better",
+                  "hop in im gonna stroke it for u",
+              ],
           }
 
           # --------------------------------------------------
@@ -215,18 +277,58 @@ jobs:
           else:
               state = {}
 
-          state.setdefault("next_video_index", 0)
+          state.setdefault("last_video", None)
+          state.setdefault("video_bag", [])
           state.setdefault("phrase_bags", {})
           state.setdefault("last_phrases", {})
           state.setdefault("last_cta_text", None)
           state.setdefault("last_cta_emoji_pair", None)
 
+          # The previous phrase indexes belonged to the old
+          # phrase lists, so start fresh for the new six-title sets.
+          if state.get("phrase_version") != PHRASE_VERSION:
+              state["phrase_bags"] = {}
+              state["last_phrases"] = {}
+              state["phrase_version"] = PHRASE_VERSION
+
           # --------------------------------------------------
-          # SELECT NEXT VIDEO IN ORDER
-          # 01 -> 02 -> 03 -> 04 -> 05 -> repeat
+          # SHUFFLED VIDEO ROTATION
+          # Every video is selected once before a new cycle.
+          # The first video of a new cycle cannot equal the
+          # final video of the previous cycle.
           # --------------------------------------------------
 
-          video_index = state["next_video_index"] % len(VIDEOS)
+          video_bag = state.get("video_bag", [])
+
+          valid_bag = (
+              isinstance(video_bag, list)
+              and all(
+                  isinstance(i, int) and 0 <= i < len(VIDEOS)
+                  for i in video_bag
+              )
+              and len(video_bag) == len(set(video_bag))
+          )
+
+          if not valid_bag:
+              video_bag = []
+
+          if not video_bag:
+              video_bag = list(range(len(VIDEOS)))
+              random.shuffle(video_bag)
+
+              previous_video = state.get("last_video")
+
+              if previous_video in VIDEOS:
+                  previous_index = VIDEOS.index(previous_video)
+
+                  # pop() selects from the end of the list.
+                  if video_bag[-1] == previous_index:
+                      video_bag[0], video_bag[-1] = (
+                          video_bag[-1],
+                          video_bag[0],
+                      )
+
+          video_index = video_bag.pop()
           video = VIDEOS[video_index]
 
           # --------------------------------------------------
@@ -235,6 +337,18 @@ jobs:
 
           phrase_bags = state["phrase_bags"]
           bag = phrase_bags.get(video, [])
+
+          valid_phrase_bag = (
+              isinstance(bag, list)
+              and all(
+                  isinstance(i, int) and 0 <= i < len(PHRASES[video])
+                  for i in bag
+              )
+              and len(bag) == len(set(bag))
+          )
+
+          if not valid_phrase_bag:
+              bag = []
 
           if not bag:
               bag = list(range(len(PHRASES[video])))
@@ -252,22 +366,23 @@ jobs:
           state["last_phrases"][video] = phrase_index
 
           # --------------------------------------------------
-          # RANDOMLY SELECT TWO MAIN EMOJIS
-          # Emojis are NOT tied to individual phrases.
+          # RANDOM MAIN EMOJIS
+          # Independent of the selected title phrase.
           # --------------------------------------------------
 
           main_emoji_pair = random.sample(MAIN_EMOJIS, 2)
           main_emoji_text = "".join(main_emoji_pair)
 
           # --------------------------------------------------
-          # SELECT ONE CTA FROM THIS VIDEO'S PAIR
-          # Never use the same CTA twice consecutively.
+          # SELECT CTA FROM THIS VIDEO'S ASSIGNED PAIR
+          # Avoid repeating the same CTA consecutively.
           # --------------------------------------------------
 
           video_ctas = CTAS[video]
+
           cta_options = [
               cta for cta in video_ctas
-              if cta != state["last_cta_text"]
+              if cta != state.get("last_cta_text")
           ]
 
           if not cta_options:
@@ -276,13 +391,13 @@ jobs:
           cta = random.choice(cta_options)
 
           # --------------------------------------------------
-          # RANDOMLY SELECT TWO CTA EMOJIS
+          # RANDOM CTA EMOJIS
           # Avoid repeating the previous exact pair.
           # --------------------------------------------------
 
           cta_emoji_pair = random.sample(CTA_EMOJIS, 2)
 
-          previous_pair = state["last_cta_emoji_pair"]
+          previous_pair = state.get("last_cta_emoji_pair")
 
           attempts = 0
           while (
@@ -295,7 +410,8 @@ jobs:
           cta_emoji_text = "".join(cta_emoji_pair)
 
           # --------------------------------------------------
-          # SHUFFLE ALL 10 HASHTAGS
+          # SHUFFLE HASHTAGS
+          # All ten are included in every post.
           # --------------------------------------------------
 
           shuffled_hashtags = HASHTAGS.copy()
@@ -304,17 +420,29 @@ jobs:
 
           # --------------------------------------------------
           # BUILD CAPTION
+          #
+          # TITLE + EMOJIS
+          #
+          # CTA + EMOJIS
+          #
+          # DOWN ARROW
+          #
+          # GAME LINK
+          #
+          # HASHTAGS
           # --------------------------------------------------
 
           caption = (
               f"{phrase} {main_emoji_text}\n\n"
               f"{cta} {cta_emoji_text}\n\n"
+              f"⬇️\n"
+              f"{GAME_URL}\n\n"
               f"{hashtag_text}"
           )
 
           # --------------------------------------------------
           # RANDOM NEW YORK POSTING TIME
-          # Between midnight and 1:59 AM.
+          # Between midnight and 1:59 AM New York time.
           # --------------------------------------------------
 
           ny_timezone = ZoneInfo("America/New_York")
@@ -334,7 +462,7 @@ jobs:
                   target_date.day,
                   hour,
                   minute,
-                  tzinfo=ny_timezone
+                  tzinfo=ny_timezone,
               )
 
               if candidate > now_ny + timedelta(minutes=5):
@@ -342,7 +470,9 @@ jobs:
                   break
 
           if scheduled_time is None:
-              raise RuntimeError("Could not find a future New York posting time.")
+              raise RuntimeError(
+                  "Could not find a future New York posting time."
+              )
 
           due_at = scheduled_time.astimezone(
               ZoneInfo("UTC")
@@ -356,10 +486,11 @@ jobs:
           print("ROBLOX VIDEO SCHEDULER")
           print("----------------------------------------")
           print(f"Video: {video}")
-          print(f"Phrase: {phrase}")
+          print(f"Title: {phrase}")
           print(f"Main emojis: {main_emoji_text}")
           print(f"CTA: {cta}")
           print(f"CTA emojis: {cta_emoji_text}")
+          print(f"Game link: {GAME_URL}")
           print(f"Hashtags: {hashtag_text}")
           print(f"New York time: {scheduled_time.isoformat()}")
           print(f"UTC time: {due_at}")
@@ -379,18 +510,32 @@ jobs:
               raise SystemExit(0)
 
           # --------------------------------------------------
-          # BUFFER API
+          # CHECK BOTH BUFFER API KEYS
           # --------------------------------------------------
 
-          api_key = os.environ.get("BUFFER_API_KEY")
+          api_keys = {
+              "BUFFER_API_KEY": os.environ.get("BUFFER_API_KEY"),
+              "BUFFER_API_KEY_2": os.environ.get("BUFFER_API_KEY_2"),
+          }
 
-          if not api_key:
-              raise RuntimeError("BUFFER_API_KEY secret is missing.")
+          for key_name, key_value in api_keys.items():
+              if not key_value:
+                  raise RuntimeError(
+                      f"GitHub secret {key_name} is missing."
+                  )
+
+          # --------------------------------------------------
+          # VIDEO URL
+          # --------------------------------------------------
 
           video_url = (
               f"https://raw.githubusercontent.com/"
               f"{REPOSITORY}/{BRANCH}/{video}"
           )
+
+          # --------------------------------------------------
+          # BUFFER GRAPHQL MUTATION
+          # --------------------------------------------------
 
           mutation = """
           mutation CreatePost($input: CreatePostInput!) {
@@ -408,7 +553,9 @@ jobs:
           }
           """
 
-          def create_buffer_post(channel_name, channel_id):
+          def create_buffer_post(channel_name, channel_id, key_name):
+              api_key = api_keys[key_name]
+
               payload = {
                   "query": mutation,
                   "variables": {
@@ -424,9 +571,9 @@ jobs:
                                       "url": video_url
                                   }
                               }
-                          ]
+                          ],
                       }
-                  }
+                  },
               }
 
               request = urllib.request.Request(
@@ -434,16 +581,25 @@ jobs:
                   data=json.dumps(payload).encode("utf-8"),
                   headers={
                       "Content-Type": "application/json",
-                      "Authorization": f"Bearer {api_key}"
+                      "Authorization": f"Bearer {api_key}",
                   },
-                  method="POST"
+                  method="POST",
               )
 
               try:
-                  with urllib.request.urlopen(request, timeout=60) as response:
-                      result = json.loads(response.read().decode("utf-8"))
+                  with urllib.request.urlopen(
+                      request,
+                      timeout=60,
+                  ) as response:
+                      result = json.loads(
+                          response.read().decode("utf-8")
+                      )
+
               except urllib.error.HTTPError as error:
-                  body = error.read().decode("utf-8", errors="replace")
+                  body = error.read().decode(
+                      "utf-8",
+                      errors="replace",
+                  )
                   raise RuntimeError(
                       f"Buffer HTTP error for {channel_name}: {body}"
                   )
@@ -458,14 +614,16 @@ jobs:
 
               if action.get("message"):
                   raise RuntimeError(
-                      f"Buffer rejected {channel_name}: {action['message']}"
+                      f"Buffer rejected {channel_name}: "
+                      f"{action['message']}"
                   )
 
               post = action.get("post")
 
               if not post:
                   raise RuntimeError(
-                      f"Buffer returned no post for {channel_name}: {result}"
+                      f"Buffer returned no post for "
+                      f"{channel_name}: {result}"
                   )
 
               print(
@@ -474,29 +632,42 @@ jobs:
               )
 
           # --------------------------------------------------
-          # POST TO ALL THREE CHANNELS
+          # SCHEDULE TO ALL SIX X CHANNELS
           # --------------------------------------------------
 
-          print("Scheduling posts in Buffer...")
+          print("Scheduling posts in both Buffer accounts...")
 
-          for channel_name, channel_id in CHANNELS:
-              create_buffer_post(channel_name, channel_id)
+          for channel_name, channel_id, key_name in CHANNELS:
+              create_buffer_post(
+                  channel_name,
+                  channel_id,
+                  key_name,
+              )
 
           # --------------------------------------------------
-          # SAVE STATE AFTER SUCCESS
+          # SAVE STATE AFTER ALL SIX POSTS SUCCEED
           # --------------------------------------------------
 
-          state["next_video_index"] = (video_index + 1) % len(VIDEOS)
+          state["video_bag"] = video_bag
+          state["last_video"] = video
           state["last_cta_text"] = cta
           state["last_cta_emoji_pair"] = cta_emoji_pair
           state["phrase_bags"] = phrase_bags
+          state["phrase_version"] = PHRASE_VERSION
 
           with STATE_FILE.open("w", encoding="utf-8") as f:
-              json.dump(state, f, indent=2, ensure_ascii=False)
+              json.dump(
+                  state,
+                  f,
+                  indent=2,
+                  ensure_ascii=False,
+              )
               f.write("\n")
 
-          print("All three Buffer posts succeeded.")
-          print("Rotation state updated.")
+          print("----------------------------------------")
+          print("All six Buffer posts succeeded.")
+          print("Video and phrase rotation state updated.")
+          print("----------------------------------------")
           PY
 
       - name: Commit updated rotation state
