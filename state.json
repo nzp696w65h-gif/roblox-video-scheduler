@@ -1,6 +1,6 @@
 {
   "next_index": 12,
-  "last_video": "videos/05.mp4",
+  "last_video": "videos/04.mp4",
   "next_video_index": 1,
   "phrase_bags": {
     "videos/09.mp4": [
@@ -16,16 +16,24 @@
       0,
       1,
       2
+    ],
+    "videos/04.mp4": [
+      4,
+      2,
+      0,
+      5,
+      1
     ]
   },
   "last_phrases": {
     "videos/09.mp4": 2,
-    "videos/05.mp4": 3
+    "videos/05.mp4": 3,
+    "videos/04.mp4": 3
   },
-  "last_cta_text": "i'm into nerds",
+  "last_cta_text": "take a break from the real world",
   "last_cta_emoji_pair": [
-    "👀",
-    "✨"
+    "🫣",
+    "👀"
   ],
   "video_bag": [
     2,
@@ -34,8 +42,7 @@
     9,
     1,
     0,
-    6,
-    3
+    6
   ],
   "phrase_version": 1
 }
